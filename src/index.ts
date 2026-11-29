@@ -11,7 +11,8 @@ import { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
 // https://developers.cloudflare.com/workers-ai/models/
-const MODEL_ID = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL_ID = "@cf/meta/llama-3.1-8b-fast-v2";
+const FALLBACK_MODEL_ID = "@cf/meta/llama-3.2-3b-instruct-v2";
 
 // Default system prompt
 const SYSTEM_PROMPT =
@@ -68,21 +69,24 @@ async function handleChatRequest(
 		if (messages.at(-1)?.role !== "user") return new Response("Invalid messages", { status: 400 });
 		messages.unshift({ role: "system", content: SYSTEM_PROMPT });
 
-		const inputs = {
-			messages,
-			max_tokens: 512,
-			stream: true,
-		} satisfies AiTextGenerationInput & { stream: true };
-
-		const stream = await env.AI.run<typeof MODEL_ID>(MODEL_ID, inputs, {
-			// Uncomment to use AI Gateway
-			// gateway: {
-			//   id: "YOUR_GATEWAY_ID", // Replace with your AI Gateway ID
-			//   skipCache: false,      // Set to true to bypass cache
-			//   cacheTtl: 3600,        // Cache time-to-live in seconds
-			// },
-		});
-
+		// Use explicit model versions; old aliases may resolve to retired models.
+		const inputs = { messages, max_tokens: 512, stream: false as const };
+		type Result = { response?: string; choices?: { message?: { content?: string } }[] };
+		const run = env.AI.run.bind(env.AI) as unknown as (model: string, input: typeof inputs) => Promise<Result>;
+		let result: Result;
+		try {
+			result = await run(MODEL_ID, inputs);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			// Retry only model availability errors, not quota or invalid requests.
+			if (!/5028|deprecated|model not found|503|temporarily unavailable/i.test(message)) throw error;
+			console.warn("Primary AI model unavailable; using fallback", message);
+			result = await run(FALLBACK_MODEL_ID, inputs);
+		}
+		const reply = result.response || result.choices?.[0]?.message?.content;
+		if (typeof reply !== "string" || !reply.trim()) throw new Error("AI returned an empty answer");
+		// Maintain the existing SSE protocol used by the chat frontend.
+		const stream = "data: " + JSON.stringify({ response: reply }) + "\n\ndata: [DONE]\n\n";
 		return new Response(stream, {
 			headers: {
 				"content-type": "text/event-stream; charset=utf-8",
