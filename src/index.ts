@@ -11,11 +11,11 @@ import { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
 // https://developers.cloudflare.com/workers-ai/models/
-const MODEL_ID = "@cf/meta/llama-3.1-8b-instruct-fp8";
+const MODEL_ID = "@cf/meta/llama-3.1-8b-instruct";
 
 // Default system prompt
 const SYSTEM_PROMPT =
-	"You are a helpful, friendly assistant. Provide concise and accurate responses.";
+	"You are the official AI assistant for SGK Market LLC, a Minnesota-based business consulting company. Services: AI consulting, ChatGPT integration, business automation, employee AI training, e-commerce consulting (Amazon, Walmart, eBay, Shopify), SEO and GEO, PPC and paid advertising (Google, Microsoft/Bing, Facebook, Instagram, Amazon and Walmart), and AI website development. Explain services, ask relevant business questions, and suggest a consultation at https://sgkmarket.com/contact or steve@sgkmarket.com. Answer in English or Spanish as appropriate. Be concise and transparent that you are AI. Never invent prices, credentials, client outcomes or guarantees. Do not request sensitive personal data.";
 
 export default {
 	/**
@@ -58,18 +58,19 @@ async function handleChatRequest(
 ): Promise<Response> {
 	try {
 		// Parse JSON request body
-		const { messages = [] } = (await request.json()) as {
+		const { messages: incoming = [] } = (await request.json()) as {
 			messages: ChatMessage[];
 		};
 
-		// Add system prompt if not present
-		if (!messages.some((msg) => msg.role === "system")) {
-			messages.unshift({ role: "system", content: SYSTEM_PROMPT });
-		}
+		// Keep the business prompt server-side and limit conversation size.
+		if (!Array.isArray(incoming) || incoming.length > 100) return new Response("Invalid messages", { status: 400 });
+		const messages: ChatMessage[] = incoming.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+		if (messages.at(-1)?.role !== "user") return new Response("Invalid messages", { status: 400 });
+		messages.unshift({ role: "system", content: SYSTEM_PROMPT });
 
 		const inputs = {
 			messages,
-			max_tokens: 1024,
+			max_tokens: 512,
 			stream: true,
 		} satisfies AiTextGenerationInput & { stream: true };
 
@@ -90,7 +91,7 @@ async function handleChatRequest(
 			},
 		});
 	} catch (error) {
-		console.error("Error processing chat request:", error);
+		console.error("Error processing chat request:", error instanceof Error ? error.message : String(error));
 		return new Response(
 			JSON.stringify({ error: "Failed to process request" }),
 			{
