@@ -15,7 +15,7 @@ let chatHistory = [
 	{
 		role: "assistant",
 		content:
-			"Hello! I'm an LLM chat app powered by Cloudflare Workers AI. How can I help you today?",
+			"Welcome to SGK Market! How can I help your business grow?",
 	},
 ];
 let isProcessing = false;
@@ -201,7 +201,9 @@ async function sendMessage() {
 function addMessageToChat(role, content) {
 	const messageEl = document.createElement("div");
 	messageEl.className = `message ${role}-message`;
-	messageEl.innerHTML = `<p>${content}</p>`;
+	const p = document.createElement("p");
+	p.textContent = content;
+	messageEl.appendChild(p);
 	chatMessages.appendChild(messageEl);
 
 	// Scroll to bottom
