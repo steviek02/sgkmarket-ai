@@ -3,16 +3,16 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>LLM Chat App</title>
+		<title>SGK Market AI Assistant</title>
 		<style>
 			:root {
-				--primary-color: #f6821f;
-				--primary-hover: #e67e22;
+				--primary-color: #142d4c;
+				--primary-hover: #24466e;
 				--light-bg: #f9fafb;
 				--border-color: #e5e7eb;
 				--text-color: #1f2937;
 				--text-light: #6b7280;
-				--user-msg-bg: #fff2e6;
+				--user-msg-bg: #e6eef7;
 				--assistant-msg-bg: #f3f4f6;
 			}
 
@@ -144,16 +144,15 @@
 	</head>
 	<body>
 		<header>
-			<h1>Cloudflare AI Chat</h1>
-			<p>Powered by Cloudflare Workers AI</p>
+			<h1>SGK Market AI Assistant</h1>
+			<p>Virtual business consulting assistant</p>
 		</header>
 
 		<div class="chat-container">
 			<div id="chat-messages" class="chat-messages">
 				<div class="message assistant-message">
 					<p>
-						Hello! I'm an LLM chat app powered by Cloudflare Workers AI. How can
-						I help you today?
+						Welcome to SGK Market! How can I help your business grow?
 					</p>
 				</div>
 			</div>
@@ -166,7 +165,7 @@
 				<textarea
 					id="user-input"
 					placeholder="Type your message here..."
-					rows="1"
+					rows="1" maxlength="2000" aria-label="Your message"
 					autofocus
 				></textarea>
 				<button id="send-button">Send</button>
@@ -174,7 +173,7 @@
 		</div>
 
 		<footer>
-			<p>Cloudflare Workers AI Chat Template &copy; 2025</p>
+			<p>AI-generated answers may be inaccurate. <a href="https://sgkmarket.com/contact" target="_blank" rel="noopener">Contact SGK Market</a>. Please do not share sensitive information.</p>
 		</footer>
 
 		<!-- Chat app script -->
